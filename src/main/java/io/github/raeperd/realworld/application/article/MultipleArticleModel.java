@@ -11,6 +11,6 @@ record MultipleArticleModel(List<ArticleModelNested> articles, int articlesCount
     static MultipleArticleModel fromArticles(Page<Article> articles) {
         final var articlesCollected = articles.map(ArticleModelNested::fromArticle)
                 .stream().toList();
-        return new MultipleArticleModel(articlesCollected, articlesCollected.size());
+        return new MultipleArticleModel(articlesCollected, (int) articles.getTotalElements());
     }
 }

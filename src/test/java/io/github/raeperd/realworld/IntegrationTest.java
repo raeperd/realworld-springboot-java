@@ -7,8 +7,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+
 import static io.github.raeperd.realworld.IntegrationTestUtils.*;
 import static java.lang.String.format;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.TestInstance.Lifecycle.PER_CLASS;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -298,6 +301,35 @@ class IntegrationTest {
         mockMvc.perform(delete("/articles/{slug}", "how-to-train-your-dragon")
                 .header(AUTHORIZATION, "Token " + token))
                 .andExpect(status().isNoContent());
+    }
+
+    @Order(16)
+    @Test
+    void get_articles_with_limit_and_offset() throws Exception {
+        for (var title : List.of("first", "second", "third")) {
+            mockMvc.perform(post("/articles")
+                    .header(AUTHORIZATION, "Token " + token)
+                    .contentType(APPLICATION_JSON)
+                    .content(format("{\"article\":{\"title\":\"%s\",\"description\":\"description\",\"body\":\"body\",\"tagList\":[]}}", title)))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/articles?author={username}", USERNAME))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("articles[*].title", contains("third", "second", "first")))
+                .andExpect(jsonPath("articlesCount", is(3)));
+        mockMvc.perform(get("/articles?author={username}&limit=2&offset=0", USERNAME))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("articles[*].title", contains("third", "second")))
+                .andExpect(jsonPath("articlesCount", is(3)));
+        mockMvc.perform(get("/articles?author={username}&limit=2&offset=1", USERNAME))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("articles[*].title", contains("second", "first")))
+                .andExpect(jsonPath("articlesCount", is(3)));
+        mockMvc.perform(get("/articles?author={username}&limit=2&offset=2", USERNAME))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("articles[*].title", contains("first")))
+                .andExpect(jsonPath("articlesCount", is(3)));
     }
 
 }
